@@ -2,32 +2,58 @@
 
 #### Properties
 
-| property | type |
-|----------|------|
-| `channel_id` | `string` |
-| `message_id` | `string` |
-| `answer_id` | `string` |
-| `cache_ttl` | `?int` |
+| property | type | default |
+|----------|------|---------|
+| `channel_id` | `string` | Required |
+| `message_id` | `string` | Required |
+| `answer_id` | `int` | Required |
+| `params` | `GetAnswerVotersBuilder\|array` | `[]` |
+| `ttl` | `int` | `600` |
 
 #### How to use
 
 ```php
-$poll = $api->poll->getAnswerVoters(channel_id: 'channel_id', message_id: 'message_id', answer_id: 'answer_id');
+<?php
+
+require 'vendor/autoload.php';
+
+use DiscordWrapper\DiscordWrapper;
+use DiscordWrapper\Builder\Poll\GetAnswerVotersBuilder;
+
+$api = new DiscordWrapper(token: 'BOT_TOKEN');
+
+$result = $api->poll->getAnswerVoters(
+  channel_id: 'CHANNEL_ID',
+  message_id: 'MESSAGE_ID',
+  answer_id: 1,
+  params: GetAnswerVotersBuilder::new()->limit(25)
+)->wait();
+
+print_r($result);
 ```
 
 ### End Poll
 
 #### Properties
 
-| property | type |
-|----------|------|
-| `channel_id` | `string` |
-| `message_id` | `string` |
-| `cache_ttl` | `?int` |
+| property | type | default |
+|----------|------|---------|
+| `channel_id` | `string` | Required |
+| `message_id` | `string` | Required |
 
 #### How to use
 
 ```php
-$poll = $api->poll->endPoll(channel_id: 'channel_id', message_id: 'message_id');
+<?php
+
+require 'vendor/autoload.php';
+
+use DiscordWrapper\DiscordWrapper;
+
+$api = new DiscordWrapper(token: 'BOT_TOKEN');
+
+$result = $api->poll->endPoll(channel_id: 'CHANNEL_ID', message_id: 'MESSAGE_ID')->wait();
+
+print_r($result);
 ```
 
