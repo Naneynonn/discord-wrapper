@@ -2,134 +2,154 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Rest;
+namespace DiscordWrapper\Rest;
 
-use Naneynonn\Api\Client;
-use Naneynonn\Enums\RequestTypes;
+use DiscordWrapper\Builder\User\{ModifyCurrentUserBuilder, GetCurrentUserGuildsBuilder, CreateGroupDMBuilder, ApplicationRoleConnectionBuilder};
+use DiscordWrapper\Enums\RequestTypes;
+use DiscordWrapper\Http\Request;
+use DiscordWrapper\Parts\{ApplicationRoleConnection, Channel, Connection, GuildMember, PartialGuild, User as PartsUser};
 
-final class User
+use GuzzleHttp\Promise\PromiseInterface;
+
+final readonly class User extends AbstractRest
 {
-  private Client $api;
-
-  public function __construct(Client $api)
-  {
-    $this->api = $api;
-  }
-
-  public function getCurrentUser(?int $cache_ttl = 600): array
+  public function getCurrentUser(int $ttl = 600, ?string $access_token = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
-      endpoint: "users/@me",
-      cache_ttl: $cache_ttl
+      endpoint: 'users/@me',
+      options: ['headers' => Request::withBearer(access_token: $access_token)],
+      ttl: $ttl,
+      part: PartsUser::class
     );
   }
 
-  public function getUser(string $user_id, ?int $cache_ttl = 600): array
+  public function getUser(string $user_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "users/{$user_id}",
-      cache_ttl: $cache_ttl
+      ttl: $ttl,
+      part: PartsUser::class
     );
   }
 
-  public function modifyCurrentUser(array $params = [], ?int $cache_ttl = null): array
+  public function modifyCurrentUser(ModifyCurrentUserBuilder|array $params): PromiseInterface
   {
+    $params = is_array($params) ? $params : $params->get();
+
     return $this->api->request(
       method: RequestTypes::PATCH,
-      endpoint: "users/@me",
-      options: [
-        'json' => $params
-      ],
-      cache_ttl: $cache_ttl
+      endpoint: 'users/@me',
+      options: ['json' => $params ?: new \stdClass()],
+      part: PartsUser::class
     );
   }
 
-  public function getCurrentUserGuilds(array $params = [], ?int $cache_ttl = 600): array
+  public function getCurrentUserGuilds(GetCurrentUserGuildsBuilder|array $params = [], int $ttl = 600, ?string $access_token = null): PromiseInterface
   {
+    $params = is_array($params) ? $params : $params->get();
+
     return $this->api->request(
       method: RequestTypes::GET,
-      endpoint: "users/@me/guilds",
+      endpoint: 'users/@me/guilds',
       options: [
-        'query' => $params
+        'query' => $params,
+        'headers' => Request::withBearer(access_token: $access_token)
       ],
-      cache_ttl: $cache_ttl
+      ttl: $ttl,
+      part: PartialGuild::class,
+      many: true
     );
   }
 
-  public function getCurrentUserGuildMember(string $guild_id, ?int $cache_ttl = 600): array
+  public function getCurrentUserGuildMember(string $guild_id, string $access_token, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "users/@me/guilds/{$guild_id}/member",
-      cache_ttl: $cache_ttl
+      options: ['headers' => Request::withBearer(access_token: $access_token)],
+      ttl: $ttl,
+      part: GuildMember::class
     );
   }
 
-  public function leaveGuild(string $guild_id, ?int $cache_ttl = null): array
+  public function leaveGuild(string $guild_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
-      endpoint: "users/@me/guilds/{$guild_id}",
-      options: [
-        'json' => []
-      ],
-      cache_ttl: $cache_ttl
+      endpoint: "users/@me/guilds/{$guild_id}"
     );
   }
 
-  public function createDM(array $params = [], ?int $cache_ttl = null): array
+  public function createDM(string|array $params): PromiseInterface
   {
+    $params = is_array($params) ? $params : ['recipient_id' => $params];
+
     return $this->api->request(
       method: RequestTypes::POST,
-      endpoint: "users/@me/channels",
-      options: [
-        'json' => $params
-      ],
-      cache_ttl: $cache_ttl
+      endpoint: 'users/@me/channels',
+      options: ['json' => $params],
+      part: Channel::class
     );
   }
 
-  public function createGroupDM(array $params = [], ?int $cache_ttl = null): array
+  public function createGroupDM(CreateGroupDMBuilder|array $params): PromiseInterface
   {
+    $params = is_array($params) ? $params : $params->get();
+
     return $this->api->request(
       method: RequestTypes::POST,
-      endpoint: "users/@me/channels",
-      options: [
-        'json' => $params
-      ],
-      cache_ttl: $cache_ttl
+      endpoint: 'users/@me/channels',
+      options: ['json' => $params],
+      part: Channel::class
     );
   }
 
-  public function getCurrentUserConnections(?int $cache_ttl = 600): array
+  public function getCurrentUserConnections(string $access_token, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
-      endpoint: "users/@me/connections",
-      cache_ttl: $cache_ttl
+      endpoint: 'users/@me/connections',
+      options: ['headers' => Request::withBearer(access_token: $access_token)],
+      ttl: $ttl,
+      part: Connection::class,
+      many: true
     );
   }
 
-  public function getCurrentUserApplicationRoleConnection(string $application_id, ?int $cache_ttl = 600): array
+  public function getCurrentUserApplicationRoleConnection(string $application_id, string $access_token, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "users/@me/applications/{$application_id}/role-connection",
-      cache_ttl: $cache_ttl
+      options: ['headers' => Request::withBearer(access_token: $access_token)],
+      ttl: $ttl,
+      part: ApplicationRoleConnection::class
     );
   }
 
-  public function updateCurrentUserApplicationRoleConnection(string $application_id, array $params = [], ?int $cache_ttl = null): array
+  public function updateCurrentUserApplicationRoleConnection(string $application_id, string $access_token, ApplicationRoleConnectionBuilder|array $params): PromiseInterface
   {
+    $params = is_array($params) ? $params : $params->get();
+
     return $this->api->request(
       method: RequestTypes::PUT,
       endpoint: "users/@me/applications/{$application_id}/role-connection",
       options: [
-        'json' => $params
+        'json' => $params ?: new \stdClass(),
+        'headers' => Request::withBearer(access_token: $access_token)
       ],
-      cache_ttl: $cache_ttl
+      part: ApplicationRoleConnection::class
+    );
+  }
+
+  public function deleteCurrentUserApplicationRoleConnection(string $application_id, string $access_token): PromiseInterface
+  {
+    return $this->api->request(
+      method: RequestTypes::DELETE,
+      endpoint: "users/@me/applications/{$application_id}/role-connection",
+      options: ['headers' => Request::withBearer(access_token: $access_token)]
     );
   }
 }

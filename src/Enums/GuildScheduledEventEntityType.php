@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum GuildScheduledEventEntityType: int
 {
-    case STAGE_INSTANCE = 1;
-    case VOICE = 2;
-    case EXTERNAL = 3;
+  case STAGE_INSTANCE = 1;
+  case VOICE = 2;
+  case EXTERNAL = 3;
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum ComponentType: int
 {
@@ -35,4 +35,7 @@ enum ComponentType: int
   case RADIO_GROUP        = 21;  // Modal only
   case CHECKBOX_GROUP     = 22;  // Modal only
   case CHECKBOX           = 23;  // Modal only
+
+  // Additional values (not guaranteed by the public API).
+  case CHECKPOINT_CARD = 20;
 }

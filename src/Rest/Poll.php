@@ -2,35 +2,35 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Rest;
+namespace DiscordWrapper\Rest;
 
-use Naneynonn\Api\Client;
-use Naneynonn\Enums\RequestTypes;
+use DiscordWrapper\Builder\Poll\GetAnswerVotersBuilder;
+use DiscordWrapper\Enums\RequestTypes;
+use DiscordWrapper\Parts\{Message, PollAnswerVoters};
 
-final class Poll
+use GuzzleHttp\Promise\PromiseInterface;
+
+final readonly class Poll extends AbstractRest
 {
-  private Client $api;
-
-  public function __construct(Client $api)
+  public function getAnswerVoters(string $channel_id, string $message_id, int $answer_id, GetAnswerVotersBuilder|array $params = [], int $ttl = 600): PromiseInterface
   {
-    $this->api = $api;
-  }
+    $params = is_array($params) ? $params : $params->get();
 
-  public function getAnswerVoters(string $channel_id, string $message_id, string $answer_id, ?int $cache_ttl = 600): array
-  {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}/polls/{$message_id}/answers/{$answer_id}",
-      cache_ttl: $cache_ttl
+      options: ['query' => $params],
+      ttl: $ttl,
+      part: PollAnswerVoters::class
     );
   }
 
-  public function endPoll(string $channel_id, string $message_id, ?int $cache_ttl = 600): array
+  public function endPoll(string $channel_id, string $message_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: "channels/{$channel_id}/polls/{$message_id}/expire",
-      cache_ttl: $cache_ttl
+      part: Message::class
     );
   }
 }

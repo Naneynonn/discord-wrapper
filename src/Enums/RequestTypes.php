@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum RequestTypes: string
 {

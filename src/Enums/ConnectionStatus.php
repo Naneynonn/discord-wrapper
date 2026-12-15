@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum ConnectionStatus: string
 {
-    case ONLINE = 'online';
-    case IDLE = 'idle';
-    case DO_NOT_DISTURB = 'dnd';
+  case ONLINE = 'online';
+  case IDLE = 'idle';
+  case DO_NOT_DISTURB = 'dnd';
 }

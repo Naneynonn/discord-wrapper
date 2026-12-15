@@ -2,457 +2,308 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Rest;
+namespace DiscordWrapper\Rest;
 
-use Naneynonn\Api\Client;
-use Naneynonn\Enums\RequestTypes;
+use DiscordWrapper\Builder\Channel\{ChannelBuilder, PermissionOverwriteBuilder, InviteBuilder, ThreadFromMessageBuilder, ThreadWithoutMessageBuilder, ForumThreadBuilder, ThreadMembersBuilder, ArchivedThreadsBuilder, JoinedArchivedThreadsBuilder, GroupDMRecipientBuilder};
+use DiscordWrapper\Enums\RequestTypes;
+use DiscordWrapper\Http\Request;
+use DiscordWrapper\Parts\{ArchivedThreads, Channel as ChannelPart, ChannelPermissions, FollowedChannel, Invite, Thread, ThreadMember};
 
-final class Channel
+use GuzzleHttp\Promise\PromiseInterface;
+
+final readonly class Channel extends AbstractRest
 {
-  private Client $api;
-
-  public function __construct(Client $api)
-  {
-    $this->api = $api;
-  }
-
-  public function getChannel(string $channel_id, ?int $cache_ttl = 600): array
+  public function getChannel(string $channel_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}",
-      cache_ttl: $cache_ttl
+      ttl: $ttl,
+      part: ChannelPart::class
     );
   }
 
-  public function modifyChannel(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  public function modifyChannel(string $channel_id, ChannelBuilder|array $params, ?string $reason = null): PromiseInterface
   {
+    $params = is_array($params) ? $params : $params->getForModify();
+
     return $this->api->request(
       method: RequestTypes::PATCH,
       endpoint: "channels/{$channel_id}",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        'json' => $params ?: new \stdClass(),
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: ChannelPart::class
     );
   }
 
-  public function deleteChannel(string $channel_id, string $reason = '', ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}",
-      options: [
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function closeChannel(string $channel_id, string $reason = '', ?int $cache_ttl = null): array
-  {
-    return $this->deleteChannel(channel_id: $channel_id, reason: $reason, cache_ttl: $cache_ttl);
-  }
-
-  public function getChannelMessages(string $channel_id, array $params = [], ?int $cache_ttl = 600): array
+  public function getChannelMemberPermissions(string $channel_id, string $user_id, bool|array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
-      options: [
-        'query' => $params
-      ],
-      endpoint: "channels/{$channel_id}/messages",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/permissions/member/{$user_id}",
+      options: ['query' => is_array($params) ? $params : ['implicit' => $params]],
+      ttl: $ttl,
+      part: ChannelPermissions::class
     );
   }
 
-  public function getChannelMessage(string $channel_id, string $message_id, ?int $cache_ttl = 600): array
+  public function getChannelRolePermissions(string $channel_id, string $role_id, bool|array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/permissions/role/{$role_id}",
+      options: ['query' => is_array($params) ? $params : ['implicit' => $params]],
+      ttl: $ttl,
+      part: ChannelPermissions::class
     );
   }
 
-  public function createMessage(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::POST,
-      endpoint: "channels/{$channel_id}/messages",
-      options: [
-        'json' => $params,
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function crosspostMessage(string $channel_id, string $message_id, array $params = [], ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::POST,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}/crosspost",
-      options: [
-        'json' => $params
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function createReaction(string $channel_id, string $message_id, string $emoji, ?int $cache_ttl = null): array
+  public function setVoiceChannelStatus(string $channel_id, ?string $status, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::PUT,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}/reactions/{$emoji}/@me",
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function deleteOwnReaction(string $channel_id, string $message_id, string $emoji, ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}/reactions/{$emoji}/@me",
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function deleteUserReaction(string $channel_id, string $message_id, string $emoji, string $user_id, ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}/reactions/{$emoji}/{$user_id}",
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function getReactions(string $channel_id, string $message_id, string $emoji, array $params = [], ?int $cache_ttl = 600): array
-  {
-    return $this->api->request(
-      method: RequestTypes::GET,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}/reactions/{$emoji}",
+      endpoint: "channels/{$channel_id}/voice-status",
       options: [
-        'query' => $params
-      ],
-      cache_ttl: $cache_ttl
+        'json' => ['status' => $status],
+        'headers' => Request::withAuditLogReason(reason: $reason)
+      ]
     );
   }
 
-  public function deleteAllReactions(string $channel_id, string $message_id, ?int $cache_ttl = null): array
+  public function deleteChannel(string $channel_id, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}/reactions",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}",
+      options: ['headers' => Request::withAuditLogReason(reason: $reason)],
+      part: ChannelPart::class
     );
   }
 
-  public function deleteAllReactionsForEmoji(string $channel_id, string $message_id, string $emoji, ?int $cache_ttl = null): array
+  public function closeChannel(string $channel_id, ?string $reason = null): PromiseInterface
   {
-    return $this->api->request(
-      method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}/reactions/{$emoji}",
-      cache_ttl: $cache_ttl
-    );
+    return $this->deleteChannel(channel_id: $channel_id, reason: $reason);
   }
 
-  public function editMessage(string $channel_id, string $message_id, array $params = [], ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::PATCH,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}",
-      options: [
-        'json' => $params
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function deleteMessage(string $channel_id, string $message_id, string $reason = '', ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/messages/{$message_id}",
-      options: [
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function bulkDeleteMessages(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::POST,
-      endpoint: "channels/{$channel_id}/messages/bulk-delete",
-      options: [
-        'json' => $params,
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function editChannelPermissions(string $channel_id, string $overwrite_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  public function editChannelPermissions(string $channel_id, string $overwrite_id, PermissionOverwriteBuilder|array $params, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::PUT,
       endpoint: "channels/{$channel_id}/permissions/{$overwrite_id}",
       options: [
-        'json' => $params,
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
+        'json' => is_array($params) ? $params : $params->get(),
+        'headers' => Request::withAuditLogReason(reason: $reason)
+      ]
     );
   }
 
-  public function getChannelInvites(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = 600): array
+  public function getChannelInvites(string $channel_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}/invites",
-      options: [
-        'json' => $params,
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
+      ttl: $ttl,
+      part: Invite::class,
+      many: true
     );
   }
 
-  public function createChannelInvite(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  public function createChannelInvite(string $channel_id, InviteBuilder|array $params = [], ?string $reason = null, bool $multipart = false): PromiseInterface
   {
+    if (!is_array($params)) {
+      $multipart = $multipart || $params->hasFile();
+      $params = $multipart ? $params->getMultipart() : $params->get();
+    }
+
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: "channels/{$channel_id}/invites",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        ($multipart ? 'multipart' : 'json') => $multipart ? $params : ($params === [] ? new \stdClass() : $params),
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: Invite::class
     );
   }
 
-  public function deleteChannelPermission(string $channel_id, string $overwrite_id, string $reason = '', ?int $cache_ttl = null): array
+  public function deleteChannelPermission(string $channel_id, string $overwrite_id, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
       endpoint: "channels/{$channel_id}/permissions/{$overwrite_id}",
-      options: [
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
+      options: ['headers' => Request::withAuditLogReason(reason: $reason)]
     );
   }
 
-  public function followAnnouncementChannel(string $channel_id, array $params = [], ?int $cache_ttl = null): array
+  public function followAnnouncementChannel(string $channel_id, string|array $params, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: "channels/{$channel_id}/followers",
       options: [
-        'json' => $params
+        'json' => is_array($params) ? $params : ['webhook_channel_id' => $params],
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: FollowedChannel::class
     );
   }
 
-  public function triggerTypingIndicator(string $channel_id, ?int $cache_ttl = null): array
+  public function triggerTypingIndicator(string $channel_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
-      endpoint: "channels/{$channel_id}/typing",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/typing"
     );
   }
 
-  public function getPinnedMessages(string $channel_id, ?int $cache_ttl = 600): array
-  {
-    return $this->api->request(
-      method: RequestTypes::GET,
-      endpoint: "channels/{$channel_id}/pins",
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function pinMessage(string $channel_id, string $message_id, string $reason = '', ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::PUT,
-      endpoint: "channels/{$channel_id}/pins/{$message_id}",
-      options: [
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function unpinMessage(string $channel_id, string $message_id, string $reason = '', ?int $cache_ttl = null): array
-  {
-    return $this->api->request(
-      method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/pins/{$message_id}",
-      options: [
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
-    );
-  }
-
-  public function groupDMAddRecipient(string $channel_id, string $user_id, array $params = [], ?int $cache_ttl = null): array
+  public function groupDMAddRecipient(string $channel_id, string $user_id, GroupDMRecipientBuilder|array $params): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::PUT,
       endpoint: "channels/{$channel_id}/recipients/{$user_id}",
-      options: [
-        'json' => $params
-      ],
-      cache_ttl: $cache_ttl
+      options: ['json' => is_array($params) ? $params : $params->get()]
     );
   }
 
-  public function groupDMRemoveRecipient(string $channel_id, string $user_id, ?int $cache_ttl = null): array
+  public function groupDMRemoveRecipient(string $channel_id, string $user_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/recipients/{$user_id}",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/recipients/{$user_id}"
     );
   }
 
-  public function startThreadFromMessage(string $channel_id, string $message_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  public function startThreadFromMessage(string $channel_id, string $message_id, ThreadFromMessageBuilder|array $params, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: "channels/{$channel_id}/messages/{$message_id}/threads",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        'json' => is_array($params) ? $params : $params->get(),
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: Thread::class
     );
   }
 
-  public function startThreadWithoutMessage(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  public function startThreadWithoutMessage(string $channel_id, ThreadWithoutMessageBuilder|array $params, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: "channels/{$channel_id}/threads",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        'json' => is_array($params) ? $params : $params->get(),
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: Thread::class
     );
   }
 
-  public function startThreadInForumOrMediaChannel(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  public function startThreadInForumOrMediaChannel(string $channel_id, ForumThreadBuilder|array $params, ?string $reason = null, bool $multipart = false): PromiseInterface
   {
+    if (!is_array($params)) {
+      $multipart = $multipart || $params->hasFiles();
+      $params = $multipart ? $params->getMultipart() : $params->get();
+    }
+
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: "channels/{$channel_id}/threads",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        ($multipart ? 'multipart' : 'json') => $params,
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: Thread::class
     );
   }
 
-  public function joinThread(string $channel_id, ?int $cache_ttl = null): array
+  public function joinThread(string $channel_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::PUT,
-      endpoint: "channels/{$channel_id}/thread-members/@me",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/thread-members/@me"
     );
   }
 
-  public function addThreadMember(string $channel_id, string $user_id, ?int $cache_ttl = null): array
+  public function addThreadMember(string $channel_id, string $user_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::PUT,
-      endpoint: "channels/{$channel_id}/thread-members/{$user_id}",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/thread-members/{$user_id}"
     );
   }
 
-  public function leaveThread(string $channel_id, ?int $cache_ttl = null): array
+  public function leaveThread(string $channel_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/thread-members/@me",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/thread-members/@me"
     );
   }
 
-  public function removeThreadMember(string $channel_id, string $user_id, ?int $cache_ttl = null): array
+  public function removeThreadMember(string $channel_id, string $user_id): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
-      endpoint: "channels/{$channel_id}/thread-members/{$user_id}",
-      cache_ttl: $cache_ttl
+      endpoint: "channels/{$channel_id}/thread-members/{$user_id}"
     );
   }
 
-  public function getThreadMember(string $channel_id, string $user_id, array $params = [], ?int $cache_ttl = 600): array
+  public function getThreadMember(string $channel_id, string $user_id, bool|array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}/thread-members/{$user_id}",
-      options: [
-        'query' => $params
-      ],
-      cache_ttl: $cache_ttl
+      options: ['query' => is_array($params) ? $params : ['with_member' => $params]],
+      ttl: $ttl,
+      part: ThreadMember::class
     );
   }
 
-  public function listThreadMembers(string $channel_id, array $params = [], ?int $cache_ttl = 600): array
+  public function listThreadMembers(string $channel_id, ThreadMembersBuilder|array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}/thread-members",
-      options: [
-        'query' => $params
-      ],
-      cache_ttl: $cache_ttl
+      options: ['query' => is_array($params) ? $params : $params->get()],
+      ttl: $ttl,
+      part: ThreadMember::class,
+      many: true
     );
   }
 
-  public function listPublicArchivedThreads(string $channel_id, array $params = [], ?int $cache_ttl = 600): array
+  public function listPublicArchivedThreads(string $channel_id, ArchivedThreadsBuilder|array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}/threads/archived/public",
-      options: [
-        'query' => $params
-      ],
-      cache_ttl: $cache_ttl
+      options: ['query' => is_array($params) ? $params : $params->get()],
+      ttl: $ttl,
+      part: ArchivedThreads::class
     );
   }
 
-  public function listPrivateArchivedThreads(string $channel_id, array $params = [], ?int $cache_ttl = 600): array
+  public function listPrivateArchivedThreads(string $channel_id, ArchivedThreadsBuilder|array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}/threads/archived/private",
-      options: [
-        'query' => $params
-      ],
-      cache_ttl: $cache_ttl
+      options: ['query' => is_array($params) ? $params : $params->get()],
+      ttl: $ttl,
+      part: ArchivedThreads::class
     );
   }
 
-  public function listJoinedPrivateArchivedThreads(string $channel_id, array $params = [], ?int $cache_ttl = 600): array
+  public function listJoinedPrivateArchivedThreads(string $channel_id, JoinedArchivedThreadsBuilder|array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "channels/{$channel_id}/users/@me/threads/archived/private",
-      options: [
-        'query' => $params
-      ],
-      cache_ttl: $cache_ttl
+      options: ['query' => is_array($params) ? $params : $params->get()],
+      ttl: $ttl,
+      part: ArchivedThreads::class
     );
   }
 }

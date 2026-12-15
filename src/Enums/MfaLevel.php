@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum MfaLevel: int
 {
-    case NONE = 0;
-    case ELEVATED = 1;
+  case NONE = 0;
+  case ELEVATED = 1;
 }

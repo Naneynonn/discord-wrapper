@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum ApplicationCommandPermissionType: int
 {
-    case ROLE = 1;
-    case USER = 2;
-    case CHANNEL = 3;
+  case ROLE = 1;
+  case USER = 2;
+  case CHANNEL = 3;
 }

@@ -2,64 +2,63 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Rest;
+namespace DiscordWrapper\Rest;
 
-use Naneynonn\Api\Client;
-use Naneynonn\Enums\RequestTypes;
+use DiscordWrapper\Builder\Stage\{CreateStageInstanceBuilder, ModifyStageInstanceBuilder};
+use DiscordWrapper\Enums\RequestTypes;
+use DiscordWrapper\Http\Request;
+use DiscordWrapper\Parts\StageInstance;
 
-final class Stage
+use GuzzleHttp\Promise\PromiseInterface;
+
+final readonly class Stage extends AbstractRest
 {
-  private Client $api;
-
-  public function __construct(Client $api)
+  public function createStageInstance(CreateStageInstanceBuilder|array $params, ?string $reason = null): PromiseInterface
   {
-    $this->api = $api;
-  }
+    $params = is_array($params) ? $params : $params->get();
 
-  public function createStageInstance(array $params = [], string $reason = '', ?int $cache_ttl = null): array
-  {
     return $this->api->request(
       method: RequestTypes::POST,
-      endpoint: "stage-instances",
+      endpoint: 'stage-instances',
       options: [
         'json' => $params,
-        'reason' => $reason
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: StageInstance::class
     );
   }
 
-  public function getStageInstance(string $channel_id, ?int $cache_ttl = 600): array
+  public function getStageInstance(string $channel_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "stage-instances/{$channel_id}",
-      cache_ttl: $cache_ttl
+      ttl: $ttl,
+      part: StageInstance::class
     );
   }
 
-  public function modifyStageInstance(string $channel_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  public function modifyStageInstance(string $channel_id, ModifyStageInstanceBuilder|array $params, ?string $reason = null): PromiseInterface
   {
+    $params = is_array($params) ? $params : $params->get();
+
     return $this->api->request(
       method: RequestTypes::PATCH,
       endpoint: "stage-instances/{$channel_id}",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        'json' => $params ?: new \stdClass(),
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: StageInstance::class
     );
   }
 
-  public function deleteStageInstance(string $channel_id, string $reason = '', ?int $cache_ttl = null): array
+  public function deleteStageInstance(string $channel_id, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
       endpoint: "stage-instances/{$channel_id}",
-      options: [
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
+      options: ['headers' => Request::withAuditLogReason(reason: $reason)]
     );
   }
 }

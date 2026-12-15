@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Builder\Component;
+namespace DiscordWrapper\Builder\Component;
 
-use Naneynonn\Enums\ComponentType;
-use Naneynonn\Enums\ButtonStyle;
+use DiscordWrapper\Enums\{ButtonStyle, ComponentType};
 
 final class Button
 {

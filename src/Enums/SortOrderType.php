@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum SortOrderType: int
 {
-    case LATEST_ACTIVITY = 0;
-    case CREATION_DATE = 1;
+  case LATEST_ACTIVITY = 0;
+  case CREATION_DATE = 1;
 }

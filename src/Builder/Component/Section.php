@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Builder\Component;
+namespace DiscordWrapper\Builder\Component;
 
-use Naneynonn\Enums\ComponentType;
+use DiscordWrapper\Enums\ComponentType;
 
 final class Section
 {

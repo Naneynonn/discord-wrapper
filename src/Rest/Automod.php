@@ -2,73 +2,78 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Rest;
+namespace DiscordWrapper\Rest;
 
-use Naneynonn\Api\Client;
-use Naneynonn\Enums\RequestTypes;
+use DiscordWrapper\Builder\Automod\RuleBuilder;
+use DiscordWrapper\Enums\RequestTypes;
+use DiscordWrapper\Http\Request;
+use DiscordWrapper\Parts\AutoModerationRule;
 
-final class Automod
+use GuzzleHttp\Promise\PromiseInterface;
+
+final readonly class Automod extends AbstractRest
 {
-  private Client $api;
-
-  public function __construct(Client $api)
-  {
-    $this->api = $api;
-  }
-
-  public function listAutoModerationRulesForGuild(string $guild_id, ?int $cache_ttl = 600): array
+  /** @return PromiseInterface<list<AutoModerationRule>|array> */
+  public function listAutoModerationRulesForGuild(string $guild_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "guilds/{$guild_id}/auto-moderation/rules",
-      cache_ttl: $cache_ttl
+      ttl: $ttl,
+      part: AutoModerationRule::class,
+      many: true
     );
   }
 
-  public function getAutoModerationRule(string $guild_id, string $rule_id, ?int $cache_ttl = 600): array
+  /** @return PromiseInterface<AutoModerationRule|array> */
+  public function getAutoModerationRule(string $guild_id, string $rule_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "guilds/{$guild_id}/auto-moderation/rules/{$rule_id}",
-      cache_ttl: $cache_ttl
+      ttl: $ttl,
+      part: AutoModerationRule::class
     );
   }
 
-  public function createAutoModerationRule(string $guild_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  /** @return PromiseInterface<AutoModerationRule|array> */
+  public function createAutoModerationRule(string $guild_id, RuleBuilder|array $params, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: "guilds/{$guild_id}/auto-moderation/rules",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        'json' => is_array($params) ? $params : $params->getForCreate(),
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: AutoModerationRule::class
     );
   }
 
-  public function modifyAutoModerationRule(string $guild_id, string $rule_id, array $params = [], string $reason = '', ?int $cache_ttl = null): array
+  /** @return PromiseInterface<AutoModerationRule|array> */
+  public function modifyAutoModerationRule(string $guild_id, string $rule_id, RuleBuilder|array $params, ?string $reason = null): PromiseInterface
   {
+    $params = is_array($params) ? $params : $params->getForModify();
+
     return $this->api->request(
       method: RequestTypes::PATCH,
       endpoint: "guilds/{$guild_id}/auto-moderation/rules/{$rule_id}",
       options: [
-        'json' => $params,
-        'reason' => $reason
+        'json' => $params ?: new \stdClass(),
+        'headers' => Request::withAuditLogReason(reason: $reason)
       ],
-      cache_ttl: $cache_ttl
+      part: AutoModerationRule::class
     );
   }
 
-  public function deleteAutoModerationRule(string $guild_id, string $rule_id, string $reason = '', ?int $cache_ttl = null): array
+  public function deleteAutoModerationRule(string $guild_id, string $rule_id, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
       endpoint: "guilds/{$guild_id}/auto-moderation/rules/{$rule_id}",
       options: [
-        'reason' => $reason
-      ],
-      cache_ttl: $cache_ttl
+        'headers' => Request::withAuditLogReason(reason: $reason)
+      ]
     );
   }
 }

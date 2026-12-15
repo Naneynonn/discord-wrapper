@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Enums;
+namespace DiscordWrapper\Enums;
 
 enum AutoModerationKeywordPresetType: int
 {
-    case PROFANITY = 1;
-    case SEXUAL_CONTENT = 2;
-    case SLURS = 3;
+  case PROFANITY = 1;
+  case SEXUAL_CONTENT = 2;
+  case SLURS = 3;
 }

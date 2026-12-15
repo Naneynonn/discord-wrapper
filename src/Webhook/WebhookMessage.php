@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Webhook;
+namespace DiscordWrapper\Webhook;
 
-use Naneynonn\Builder\EmbedBuilder;
-use Naneynonn\Enums\MessageFlag;
+use DiscordWrapper\Builder\EmbedBuilder;
+use DiscordWrapper\Enums\MessageFlag;
+
+use InvalidArgumentException;
 
 final class WebhookMessage
 {
@@ -75,38 +77,25 @@ final class WebhookMessage
     return $this;
   }
 
-  // public function toArray(): array
-  // {
-  //   $data = [];
 
-  //   if ($this->content !== null)    $data['content']     = $this->content;
-  //   if ($this->username !== null)   $data['username']    = $this->username;
-  //   if ($this->avatarUrl !== null)  $data['avatar_url']  = $this->avatarUrl;
-  //   if ($this->tts)                 $data['tts']         = true;
-  //   if (!empty($this->embeds))      $data['embeds']      = $this->embeds;
-  //   if (!empty($this->components))  $data['components']  = $this->components;
-  //   if ($this->flags !== null)      $data['flags']       = $this->flags;
-  //   if ($this->threadName !== null) $data['thread_name'] = $this->threadName;
-
-  //   return $data;
-  // }
   public function toArray(): array
   {
     $data = [];
     $isV2 = ($this->flags !== null) && ($this->flags & MessageFlag::IS_COMPONENTS_V2->value);
 
-    // V2 mode — content и embeds запрещены Discord API
-    if (!$isV2) {
-      if ($this->content !== null) $data['content'] = $this->content;
-      if (!empty($this->embeds))   $data['embeds'] = $this->embeds;
+    if ($isV2 && ($this->content !== null || $this->embeds !== [])) {
+      throw new InvalidArgumentException('Components V2 cannot be combined with content or embeds');
     }
 
-    if ($this->username !== null)   $data['username'] = $this->username;
-    if ($this->avatarUrl !== null)   $data['avatar_url'] = $this->avatarUrl;
-    if ($this->tts)                 $data['tts'] = true;
-    if (!empty($this->components))  $data['components'] = $this->components;
-    if ($this->flags !== null)      $data['flags'] = $this->flags;
-    if ($this->threadName !== null)  $data['thread_name'] = $this->threadName;
+    if ($this->content !== null) $data['content'] = $this->content;
+    if ($this->embeds !== []) $data['embeds'] = $this->embeds;
+
+    if ($this->username !== null) $data['username'] = $this->username;
+    if ($this->avatarUrl !== null) $data['avatar_url'] = $this->avatarUrl;
+    if ($this->tts) $data['tts'] = true;
+    if (!empty($this->components)) $data['components'] = $this->components;
+    if ($this->flags !== null) $data['flags'] = $this->flags;
+    if ($this->threadName !== null) $data['thread_name'] = $this->threadName;
 
     return $data;
   }

@@ -2,29 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Rest;
+namespace DiscordWrapper\Rest;
 
-use Naneynonn\Api\Client;
-use Naneynonn\Enums\RequestTypes;
+use DiscordWrapper\Builder\Audit\AuditLogBuilder;
+use DiscordWrapper\Enums\RequestTypes;
+use DiscordWrapper\Parts\AuditLog;
+use GuzzleHttp\Promise\PromiseInterface;
 
-final class Audit
+final readonly class Audit extends AbstractRest
 {
-  private Client $api;
-
-  public function __construct(Client $api)
-  {
-    $this->api = $api;
-  }
-
-  public function getGuildAuditLog(string $guild_id, array $params = [], ?int $cache_ttl = 600): array
+  /** @return PromiseInterface<AuditLog|array> */
+  public function getGuildAuditLog(string $guild_id, AuditLogBuilder|array $params = [], int $ttl = 0): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
       endpoint: "guilds/{$guild_id}/audit-logs",
-      options: [
-        'query' => $params
-      ],
-      cache_ttl: $cache_ttl
+      options: ['query' => is_array($params) ? $params : $params->get()],
+      ttl: $ttl,
+      part: AuditLog::class
     );
   }
 }

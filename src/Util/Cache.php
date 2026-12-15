@@ -2,79 +2,88 @@
 
 declare(strict_types=1);
 
-namespace Naneynonn\Util;
+namespace DiscordWrapper\Util;
+
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 
 use Predis\Client as RedisClient;
-
-use JsonException;
 
 final class Cache
 {
   private const int TTL = 3600;
+  private const int JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
 
-  public static function get(RedisClient $redis, string $key): ?string
+  public static function get(RedisClient $redis, array $params, bool $asBinary = false): mixed
   {
-    return $redis->get($key);
+    $key = self::key(params: $params, asBinary: $asBinary);
+    $data = $redis->get($key);
+
+    return self::decode(data: $data, asBinary: $asBinary);
   }
 
-  public static function set(RedisClient $redis, string $key, string $value, int $ttl): void
+  public static function request(RedisClient $redis, callable $fn, array $params, int $ttl = self::TTL, bool $asBinary = false): PromiseInterface
   {
     if ($ttl <= 0) {
-      return;
+      return $fn();
     }
 
-    $redis->set($key, $value, 'EX', $ttl);
-  }
+    $key = self::key(params: $params, asBinary: $asBinary);
 
-  public static function del(RedisClient $redis, string $key): void
-  {
-    $redis->del($key);
-  }
-
-  private static function generateKey(array $data): string
-  {
-    ksort($data);
-    return hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
-  }
-
-  private static function unpack(?string $data): ?array
-  {
-    if (empty($data)) {
-      return null;
+    if (($cached = $redis->get($key)) !== null) {
+      return Create::promiseFor(
+        self::decode(data: $cached, asBinary: $asBinary)
+      );
     }
 
-    return json_decode($data, true, 512, JSON_THROW_ON_ERROR);
-  }
+    return $fn()->then(
+      static function (mixed $result) use ($redis, $key, $ttl, $asBinary): mixed {
+        $redis->set($key, self::encode(data: $result, asBinary: $asBinary), 'EX', $ttl);
 
-  public static function request(RedisClient $redis, callable $fn, array $params, int $ttl = self::TTL, ?callable $shouldCache = null): ?array
-  {
-    if ($ttl <= 0) {
-      return self::unpack($fn());
-    }
-
-    try {
-      $key = self::generateKey(data: $params);
-    } catch (JsonException) {
-      return self::unpack($fn());
-    }
-
-    $get = self::get(redis: $redis, key: $key);
-
-    if ($get !== null) {
-      try {
-        return self::unpack($get);
-      } catch (JsonException) {
-        self::del(redis: $redis, key: $key);
+        return $result;
       }
+    );
+  }
+
+  public static function requestOnce(RedisClient $redis, callable $fn, array $params, int $ttl = self::TTL): void
+  {
+    if ($redis->set('once:' . self::key(params: $params), '1', 'EX', $ttl, 'NX')) {
+      $fn();
     }
+  }
 
-    $result = $fn();
-    $unpacked = self::unpack($result);
+  public static function del(RedisClient $redis, array $params, bool $asBinary = false): int
+  {
+    return $redis->del(self::key(params: $params, asBinary: $asBinary));
+  }
 
-    if ($result !== null && ($shouldCache === null || $shouldCache())) {
-      self::set(redis: $redis, key: $key, value: $result, ttl: $ttl);
-    }
+  private static function key(array $params, bool $asBinary = false): string
+  {
+    ksort($params);
 
-    return $unpacked;
+    $key = hash('xxh128', json_encode($params, self::JSON_FLAGS));
+
+    return $asBinary
+      ? 'b1:' . $key
+      : $key;
+  }
+
+  private static function decode(?string $data, bool $asBinary): mixed
+  {
+    return match (true) {
+      $data === null => null,
+      $asBinary => igbinary_unserialize($data),
+      str_starts_with($data, 's:') => substr($data, 2),
+      default => json_decode(json: $data, associative: true, flags: JSON_THROW_ON_ERROR)
+    };
+  }
+
+  private static function encode(mixed $data, bool $asBinary): string
+  {
+    return match (true) {
+      $asBinary => igbinary_serialize($data),
+      is_string($data) => 's:' . $data,
+      default => json_encode($data, self::JSON_FLAGS)
+    };
   }
 }
