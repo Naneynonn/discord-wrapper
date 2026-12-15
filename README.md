@@ -6,9 +6,6 @@
 require 'vendor/autoload.php';
 
 use DiscordWrapper\DiscordWrapper;
-use DiscordWrapper\Enums\RequestTypes;
-use DiscordWrapper\Builder\Guild\ListMembersBuilder;
-use DiscordWrapper\Parts\Guild;
 
 $api = new DiscordWrapper(token: 'BOT_TOKEN');
 ```
@@ -22,6 +19,8 @@ $guild = $api->guild->getGuild(guild_id: 'GUILD_ID')->wait();
 ### Builder
 
 ```php
+use DiscordWrapper\Builder\Guild\ListMembersBuilder;
+
 $members = $api->guild->listGuildMembers(
   guild_id: 'GUILD_ID',
   params: ListMembersBuilder::new()->limit(100)
@@ -31,6 +30,9 @@ $members = $api->guild->listGuildMembers(
 ### Custom request
 
 ```php
+use DiscordWrapper\Enums\RequestTypes;
+use DiscordWrapper\Parts\Guild;
+
 $guild = $api->request(
   method: RequestTypes::GET,
   endpoint: 'guilds/GUILD_ID',
@@ -42,7 +44,7 @@ $guild = $api->request(
 ### Raw response
 
 ```php
-$api = new DiscordApiClient(token: 'BOT_TOKEN', raw: true);
+$api = new DiscordWrapper(token: 'BOT_TOKEN', raw: true);
 
 $guild = $api->guild->getGuild(guild_id: 'GUILD_ID')->wait();
 ```
