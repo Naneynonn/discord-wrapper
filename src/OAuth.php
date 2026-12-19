@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace DiscordWrapper;
 
 use DiscordWrapper\Enums\{RequestTypes, Scope};
-use DiscordWrapper\Http\Request;
 use DiscordWrapper\Parts\{Authorization, AuthorizationInfo, PartialGuild, Token, User};
+use DiscordWrapper\Http\Request;
+use DiscordWrapper\Util\Scopes;
 
 use GuzzleHttp\Promise\PromiseInterface;
 
@@ -19,8 +20,7 @@ final readonly class OAuth
 
   public function __construct(private DiscordWrapper $api) {}
 
-  /** @param list<Scope> $scope */
-  public function urlOauth(string $client_id, string $redirect_uri, array $scope, string $state, ?string $code_verifier = null, array $params = []): string
+  public function urlOauth(string $client_id, string $redirect_uri, Scopes $scope, string $state, ?string $code_verifier = null, array $params = []): string
   {
     if ($state === '') {
       throw new InvalidArgumentException('OAuth state must not be empty');
@@ -30,7 +30,7 @@ final readonly class OAuth
       'client_id' => $client_id,
       'redirect_uri' => $redirect_uri,
       'response_type' => 'code',
-      'scope' => self::scope(scope: $scope),
+      'scope' => $scope->toString(),
       'state' => $state
     ];
 
@@ -42,12 +42,11 @@ final readonly class OAuth
     return self::AUTHORIZE . '?' . http_build_query($query + $params, encoding_type: PHP_QUERY_RFC3986);
   }
 
-  /** @param list<Scope> $scope */
-  public function urlBot(string $client_id, array $scope = [Scope::BOT], array $params = []): string
+  public function urlBot(string $client_id, Scopes $scope = new Scopes(Scope::BOT), array $params = []): string
   {
     return self::AUTHORIZE . '?' . http_build_query([
       'client_id' => $client_id,
-      'scope' => self::scope(scope: $scope)
+      'scope' => $scope->toString(),
     ] + $params, encoding_type: PHP_QUERY_RFC3986);
   }
 
@@ -128,13 +127,12 @@ final readonly class OAuth
     );
   }
 
-  /** @param list<Scope> $scope */
-  public function getClientCredentialsToken(string $client_id, string $client_secret, array $scope): PromiseInterface
+  public function getClientCredentialsToken(string $client_id, string $client_secret, Scopes $scope): PromiseInterface
   {
     return $this->tokenRequest(
       client_id: $client_id,
       client_secret: $client_secret,
-      params: ['grant_type' => 'client_credentials', 'scope' => self::scope(scope: $scope)]
+      params: ['grant_type' => 'client_credentials', 'scope' => $scope->toString()]
     );
   }
 
@@ -262,11 +260,5 @@ final readonly class OAuth
       'form_params' => $params,
       'auth' => $client_secret === null ? false : [$client_id, $client_secret]
     ];
-  }
-
-  /** @param list<Scope> $scope */
-  private static function scope(array $scope): string
-  {
-    return implode(' ', array_column($scope, 'value'));
   }
 }
