@@ -15,8 +15,8 @@ use InvalidArgumentException;
 
 final readonly class OAuth
 {
-  private const string ISSUER = 'https://discord.com';
-  private const string AUTHORIZE = self::ISSUER . '/oauth2/authorize';
+  private const string BASE_URL = 'https://discord.com';
+  private const string AUTHORIZE = self::BASE_URL . '/oauth2/authorize';
 
   public function __construct(private DiscordWrapper $api) {}
 
@@ -74,14 +74,10 @@ final readonly class OAuth
     return sodium_bin2base64(hash('sha256', $code_verifier, true), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
   }
 
-  public function init(string $client_id, ?string $client_secret, string $redirect_uri, string $code, string $state, string $expected_state, ?string $code_verifier = null, ?string $issuer = null): PromiseInterface
+  public function init(string $client_id, ?string $client_secret, string $redirect_uri, string $code, string $state, string $expected_state, ?string $code_verifier = null): PromiseInterface
   {
     if (!self::validateState(expected_state: $expected_state, state: $state)) {
       throw new InvalidArgumentException('Invalid OAuth state');
-    }
-
-    if ($issuer !== null && $issuer !== self::ISSUER) {
-      throw new InvalidArgumentException('Invalid OAuth issuer');
     }
 
     return $this->getToken(
@@ -175,7 +171,7 @@ final readonly class OAuth
   {
     return $this->api->request(
       method: RequestTypes::GET,
-      endpoint: self::ISSUER . '/.well-known/oauth-authorization-server',
+      endpoint: self::BASE_URL . '/.well-known/oauth-authorization-server',
       options: ['auth' => false]
     );
   }
@@ -184,7 +180,7 @@ final readonly class OAuth
   {
     return $this->api->request(
       method: RequestTypes::GET,
-      endpoint: self::ISSUER . '/.well-known/openid-configuration',
+      endpoint: self::BASE_URL . '/.well-known/openid-configuration',
       options: ['auth' => false]
     );
   }
