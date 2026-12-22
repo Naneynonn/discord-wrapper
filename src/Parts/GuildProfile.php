@@ -18,11 +18,11 @@ final class GuildProfile
   public ?string $brand_color_primary = null;
   public ?string $banner_hash = null; // Deprecated
   public ?string $tag = null;
-  public ?int $badge = null;
+  public ?GuildBadgeType $badge = null;
   public ?string $badge_color_primary = null;
   public ?string $badge_color_secondary = null;
   public ?string $badge_hash = null;
-  public ?int $visibility = null;
+  public ?GuildVisibility $visibility = null;
   public ?string $custom_banner_hash = null;
   public ?int $premium_subscription_count = null;
   public ?PremiumTier $premium_tier = null;
@@ -41,7 +41,4 @@ final class GuildProfile
   /** @var list<GuildFeature|string> */
   #[ArrayMapping(GuildFeature::class, allowUnknown: true)]
   public array $features = [];
-
-  public ?GuildBadgeType $badge = null;
-  public ?GuildVisibility $visibility = null;
 }
