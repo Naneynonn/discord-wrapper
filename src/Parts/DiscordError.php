@@ -15,5 +15,11 @@ final readonly class DiscordError
     public int $code,
     public string $message,
     public array $errors = [],
+    private array $raw = [],
   ) {}
+
+  public function toArray(): array
+  {
+    return $this->raw;
+  }
 }

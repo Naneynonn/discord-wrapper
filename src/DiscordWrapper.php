@@ -133,7 +133,15 @@ final class DiscordWrapper
       ttl: self::ttl(method: $method, ttl: $ttl)
     );
 
-    if ($part === null || ($raw ?? $this->raw)) {
+    if ($raw ?? $this->raw) {
+      return $promise->then(
+        static fn(array|string|DiscordError $data): array|string => $data instanceof DiscordError
+          ? $data->toArray()
+          : $data
+      );
+    }
+
+    if ($part === null) {
       return $promise;
     }
 

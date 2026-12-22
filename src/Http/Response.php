@@ -46,6 +46,7 @@ final class Response
       code: $data['code'] ?? 0,
       message: $message,
       errors: $data['errors'] ?? [],
+      raw: $data
     );
   }
 

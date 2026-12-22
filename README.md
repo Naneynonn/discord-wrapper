@@ -20,8 +20,8 @@ print_r($guild);
 
 ### Error handling
 
-Discord API client errors are returned as strongly typed
-`DiscordError` objects containing:
+By default, Discord API client errors are returned as strongly
+typed `DiscordError` objects containing:
 
 - `status` — HTTP status code.
 - `code` — Discord error code.
@@ -31,8 +31,11 @@ Discord API client errors are returned as strongly typed
 Typed response objects support `isError()` and `isSuccess()`
 without additional result wrappers.
 
-For arrays, raw responses and other non-object results, use
-`instanceof DiscordError`.
+For methods returning arrays or other non-object results,
+use `instanceof DiscordError` when raw mode is disabled.
+
+With `raw: true`, Discord API errors are returned as their
+original associative arrays.
 
 Transport failures, server errors and malformed responses
 continue to throw exceptions.
@@ -104,10 +107,8 @@ $guild = $api->guild->getGuild(guild_id: 'GUILD_ID')->wait();
 print_r($guild);
 ```
 
-With `raw: true`, successful JSON responses are returned as
-associative arrays instead of mapped objects.
-
-Discord API errors are still returned as `DiscordError` objects.
+With `raw: true`, successful JSON responses and Discord API
+errors are returned as associative arrays instead of mapped objects.
 
 ### Asynchronous request
 
@@ -151,7 +152,6 @@ and its callbacks complete before the script exits.
 require 'vendor/autoload.php';
 
 use DiscordWrapper\DiscordWrapper;
-use DiscordWrapper\Parts\DiscordError;
 use GuzzleHttp\Promise\Utils;
 
 $api = new DiscordWrapper(token: 'BOT_TOKEN');
