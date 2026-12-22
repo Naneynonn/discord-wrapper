@@ -1,6 +1,6 @@
 # DiscordWrapper
 
-## Example
+## Examples
 
 ### REST
 
@@ -18,6 +18,27 @@ $guild = $api->guild->getGuild(guild_id: 'GUILD_ID')->wait();
 print_r($guild);
 ```
 
+### Error handling
+
+Discord API client errors are returned as strongly typed
+`DiscordError` objects containing:
+
+- `status` — HTTP status code.
+- `code` — Discord error code.
+- `message` — Error message.
+- `errors` — Additional validation errors.
+
+Typed response objects support `isError()` and `isSuccess()`
+without additional result wrappers.
+
+For arrays, raw responses and other non-object results, use
+`instanceof DiscordError`.
+
+Transport failures, server errors and malformed responses
+continue to throw exceptions.
+
+API error responses are not cached.
+
 ### Builder
 
 ```php
@@ -27,13 +48,16 @@ require 'vendor/autoload.php';
 
 use DiscordWrapper\DiscordWrapper;
 use DiscordWrapper\Builder\Guild\ListMembersBuilder;
+use DiscordWrapper\Parts\DiscordError;
 
 $api = new DiscordWrapper(token: 'BOT_TOKEN');
 
-$members = $api->guild->listGuildMembers(
-  guild_id: 'GUILD_ID',
-  params: ListMembersBuilder::new()->limit(100)
-)->wait();
+$members = $api->guild->listGuildMembers(guild_id: 'GUILD_ID', params: ListMembersBuilder::new()->limit(100))->wait();
+
+if ($members instanceof DiscordError) {
+  echo $members->message;
+  return;
+}
 
 print_r($members);
 ```
@@ -61,6 +85,7 @@ $guild = $api->request(
 )->wait();
 
 print_r($guild);
+
 ```
 
 ### Raw response
@@ -79,7 +104,10 @@ $guild = $api->guild->getGuild(guild_id: 'GUILD_ID')->wait();
 print_r($guild);
 ```
 
-With `raw: true`, JSON responses are returned as associative arrays instead of mapped objects.
+With `raw: true`, successful JSON responses are returned as
+associative arrays instead of mapped objects.
+
+Discord API errors are still returned as `DiscordError` objects.
 
 ### Asynchronous request
 
@@ -89,19 +117,31 @@ With `raw: true`, JSON responses are returned as associative arrays instead of m
 require 'vendor/autoload.php';
 
 use DiscordWrapper\DiscordWrapper;
-use DiscordWrapper\Parts\Guild;
+use DiscordWrapper\Parts\{DiscordError, Guild};
 
 $api = new DiscordWrapper(token: 'BOT_TOKEN');
 
 $promise = $api->guild->getGuild(guild_id: 'GUILD_ID')
-  ->then(static function (Guild $guild): void {
+  ->then(static function (Guild|DiscordError $guild): void {
+    if ($guild->isError()) {
+      echo $guild->message;
+      return;
+    }
+
     print_r($guild);
+  })
+  ->otherwise(static function (Throwable $e): void {
+    echo $e->getMessage();
   });
 
 $promise->wait();
 ```
 
-`then()` returns a new promise. In a standalone script, call `wait()` on it to ensure the request and callback complete before the script exits.
+Discord API errors are handled by `then()`, while rejected
+promises can be handled by `otherwise()`.
+
+In a standalone script, call `wait()` to ensure the request
+and its callbacks complete before the script exits.
 
 ### Concurrent requests
 
@@ -111,6 +151,7 @@ $promise->wait();
 require 'vendor/autoload.php';
 
 use DiscordWrapper\DiscordWrapper;
+use DiscordWrapper\Parts\DiscordError;
 use GuzzleHttp\Promise\Utils;
 
 $api = new DiscordWrapper(token: 'BOT_TOKEN');
@@ -124,30 +165,9 @@ $results = Utils::all([
 print_r($results);
 ```
 
-Create all promises before calling `wait()` to allow requests to run concurrently. `Utils::all()` resolves when all requests succeed and rejects if any request fails.
+Create all promises before calling `wait()` to allow requests
+to run concurrently.
 
-## All Resources (Wiki)
-
-- [Application](https://github.com/Naneynonn/discord-wrapper/wiki/Application)
-- [Audit Log](https://github.com/Naneynonn/discord-wrapper/wiki/Audit-Log)
-- [Auto Moderation](https://github.com/Naneynonn/discord-wrapper/wiki/Auto-Moderation)
-- [Channel](https://github.com/Naneynonn/discord-wrapper/wiki/Channel)
-- [Emoji](https://github.com/Naneynonn/discord-wrapper/wiki/Emoji)
-- [Entitlement](https://github.com/Naneynonn/discord-wrapper/wiki/Entitlement)
-- [Guild](https://github.com/Naneynonn/discord-wrapper/wiki/Guild)
-- [Invite](https://github.com/Naneynonn/discord-wrapper/wiki/Invite)
-- [Lobby](https://github.com/Naneynonn/discord-wrapper/wiki/Lobby)
-- [Message](https://github.com/Naneynonn/discord-wrapper/wiki/Message)
-- [Poll](https://github.com/Naneynonn/discord-wrapper/wiki/Poll)
-- [SKU](https://github.com/Naneynonn/discord-wrapper/wiki/SKU)
-- [Soundboard](https://github.com/Naneynonn/discord-wrapper/wiki/Soundboard)
-- [Stage Instance](https://github.com/Naneynonn/discord-wrapper/wiki/Stage-Instance)
-- [Sticker](https://github.com/Naneynonn/discord-wrapper/wiki/Sticker)
-- [Subscription](https://github.com/Naneynonn/discord-wrapper/wiki/Subscription)
-- [User](https://github.com/Naneynonn/discord-wrapper/wiki/User)
-- [Voice](https://github.com/Naneynonn/discord-wrapper/wiki/Voice)
-- [Webhook](https://github.com/Naneynonn/discord-wrapper/wiki/Webhook)
-
-## Cache and others
-
-- [Wiki](https://github.com/Naneynonn/discord-wrapper/wiki)
+`Utils::all()` resolves when all promises are fulfilled,
+including `DiscordError` results, and rejects if any promise
+is rejected.
