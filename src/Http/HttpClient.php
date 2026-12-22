@@ -38,7 +38,7 @@ final class HttpClient
       ],
 
       RequestOptions::PROXY           => $proxy,
-      RequestOptions::HTTP_ERRORS     => true,
+      RequestOptions::HTTP_ERRORS     => false,
       RequestOptions::TIMEOUT         => $timeout,
       RequestOptions::CONNECT_TIMEOUT => $connectTimeout,
       RequestOptions::VERSION         => '2.0',

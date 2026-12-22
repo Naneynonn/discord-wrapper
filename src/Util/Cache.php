@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace DiscordWrapper\Util;
 
+use DiscordWrapper\Parts\DiscordError;
+
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 
@@ -38,7 +40,9 @@ final class Cache
 
     return $fn()->then(
       static function (mixed $result) use ($redis, $key, $ttl, $asBinary): mixed {
-        $redis->set($key, self::encode(data: $result, asBinary: $asBinary), 'EX', $ttl);
+        if (!$result instanceof DiscordError) {
+          $redis->set($key, self::encode(data: $result, asBinary: $asBinary), 'EX', $ttl);
+        }
 
         return $result;
       }

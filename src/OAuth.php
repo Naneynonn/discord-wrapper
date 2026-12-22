@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DiscordWrapper;
 
 use DiscordWrapper\Enums\{RequestTypes, Scope};
-use DiscordWrapper\Parts\{Authorization, AuthorizationInfo, PartialGuild, Token, User};
+use DiscordWrapper\Parts\{Authorization, AuthorizationInfo, DiscordError, PartialGuild, Token, User};
 use DiscordWrapper\Http\Request;
 use DiscordWrapper\Util\Scopes;
 
@@ -86,8 +86,16 @@ final readonly class OAuth
       redirect_uri: $redirect_uri,
       code: $code,
       code_verifier: $code_verifier
-    )->then(fn(Token $token): PromiseInterface => $this->getUser(access_token: $token->access_token, ttl: 0)
-      ->then(static fn(User $user): Authorization => new Authorization(token: $token, user: $user)));
+    )->then(
+      fn(Token|DiscordError $token): PromiseInterface|DiscordError => $token instanceof DiscordError
+        ? $token
+        : $this->getUser(access_token: $token->access_token, ttl: 0)
+        ->then(
+          static fn(User|DiscordError $user): Authorization|DiscordError => $user instanceof DiscordError
+            ? $user
+            : new Authorization(token: $token, user: $user)
+        )
+    );
   }
 
   public function getToken(string $client_id, ?string $client_secret, string $redirect_uri, string $code, ?string $code_verifier = null): PromiseInterface
@@ -217,8 +225,9 @@ final readonly class OAuth
   {
     return $this->getGuilds(access_token: $access_token, ttl: $ttl)
       ->then(
-        static fn(array $guilds): ?PartialGuild =>
-        array_find($guilds, static fn(PartialGuild $guild): bool => $guild->id === $guild_id)
+        static fn(array|DiscordError $guilds): PartialGuild|DiscordError|null => $guilds instanceof DiscordError
+          ? $guilds
+          : array_find($guilds, static fn(PartialGuild $guild): bool => $guild->id === $guild_id)
       );
   }
 
