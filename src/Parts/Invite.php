@@ -34,4 +34,7 @@ final class Invite
   /** @var PartialRole[]|null */
   #[ArrayMapping(PartialRole::class)]
   public ?array $roles = null;
+
+  // Additional field (not guaranteed by the public API).
+  public ?GuildProfile $profile = null;
 }
