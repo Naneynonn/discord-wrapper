@@ -11,7 +11,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 
 final readonly class Audit extends AbstractRest
 {
-  /** @return PromiseInterface<AuditLog|array> */
+  /** @return PromiseInterface<AuditLog|array|DiscordError> */
   public function getGuildAuditLog(string $guild_id, AuditLogBuilder|array $params = [], int $ttl = 0): PromiseInterface
   {
     return $this->api->request(

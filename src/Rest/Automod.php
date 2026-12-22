@@ -7,13 +7,13 @@ namespace DiscordWrapper\Rest;
 use DiscordWrapper\Builder\Automod\RuleBuilder;
 use DiscordWrapper\Enums\RequestTypes;
 use DiscordWrapper\Http\Request;
-use DiscordWrapper\Parts\AutoModerationRule;
+use DiscordWrapper\Parts\{AutoModerationRule, DiscordError};
 
 use GuzzleHttp\Promise\PromiseInterface;
 
 final readonly class Automod extends AbstractRest
 {
-  /** @return PromiseInterface<list<AutoModerationRule>|array> */
+  /** @return PromiseInterface<list<AutoModerationRule>|array|DiscordError> */
   public function listAutoModerationRulesForGuild(string $guild_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
@@ -25,7 +25,7 @@ final readonly class Automod extends AbstractRest
     );
   }
 
-  /** @return PromiseInterface<AutoModerationRule|array> */
+  /** @return PromiseInterface<list<AutoModerationRule>|array|DiscordError> */
   public function getAutoModerationRule(string $guild_id, string $rule_id, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
@@ -36,7 +36,7 @@ final readonly class Automod extends AbstractRest
     );
   }
 
-  /** @return PromiseInterface<AutoModerationRule|array> */
+  /** @return PromiseInterface<list<AutoModerationRule>|array|DiscordError> */
   public function createAutoModerationRule(string $guild_id, RuleBuilder|array $params, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
@@ -50,7 +50,7 @@ final readonly class Automod extends AbstractRest
     );
   }
 
-  /** @return PromiseInterface<AutoModerationRule|array> */
+  /** @return PromiseInterface<list<AutoModerationRule>|array|DiscordError> */
   public function modifyAutoModerationRule(string $guild_id, string $rule_id, RuleBuilder|array $params, ?string $reason = null): PromiseInterface
   {
     $params = is_array($params) ? $params : $params->getForModify();
@@ -66,6 +66,7 @@ final readonly class Automod extends AbstractRest
     );
   }
 
+  /** @return PromiseInterface<list<AutoModerationRule>|array|DiscordError> */
   public function deleteAutoModerationRule(string $guild_id, string $rule_id, ?string $reason = null): PromiseInterface
   {
     return $this->api->request(
