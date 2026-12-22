@@ -8,6 +8,8 @@ use Carbon\Carbon;
 
 final class GuildMember
 {
+  use ResultTrait;
+
   public ?User $user = null;
   public ?string $nick = null;
   public ?string $avatar = null;

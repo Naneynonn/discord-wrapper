@@ -8,6 +8,8 @@ use Carbon\Carbon;
 
 final class VoiceState
 {
+  use ResultTrait;
+
   public ?string $guild_id = null;
   public ?string $channel_id;
   public ?string $lobby_id = null;

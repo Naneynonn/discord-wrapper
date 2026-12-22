@@ -4,34 +4,49 @@ declare(strict_types=1);
 
 namespace DiscordWrapper\Http;
 
-use Psr\Http\Message\ResponseInterface;
+use DiscordWrapper\Parts\DiscordError;
 
+use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 final class Response
 {
-  public static function decode(ResponseInterface $response): array|string
+  public static function decode(ResponseInterface $response): array|string|DiscordError
   {
-    self::validate(response: $response);
+    $status = $response->getStatusCode();
 
-    $body = (string) $response->getBody();
-
-    if ($response->getStatusCode() === 204) {
+    if ($status === 204) {
       return [];
     }
 
-    return self::isJson(response: $response)
-      ? self::json(body: $body)
-      : $body;
-  }
+    $body = (string) $response->getBody();
+    $isJson = self::isJson(response: $response);
 
-  private static function validate(ResponseInterface $response): void
-  {
-    $status = $response->getStatusCode();
+    if ($status >= 400 && $status < 500 && $isJson) {
+      return self::error(status: $status, data: self::json(body: $body));
+    }
 
     if ($status < 200 || $status >= 300) {
       throw new RuntimeException("Unexpected HTTP status: {$status}");
     }
+
+    return $isJson ? self::json(body: $body) : $body;
+  }
+
+  private static function error(int $status, array $data): DiscordError
+  {
+    $message = $data['message'] ?? $data['error_description'] ?? $data['error'] ?? null;
+
+    if (!is_string($message)) {
+      throw new RuntimeException("Unexpected error response: {$status}");
+    }
+
+    return new DiscordError(
+      status: $status,
+      code: $data['code'] ?? 0,
+      message: $message,
+      errors: $data['errors'] ?? [],
+    );
   }
 
   private static function isJson(ResponseInterface $response): bool

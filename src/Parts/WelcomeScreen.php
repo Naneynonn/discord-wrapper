@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class WelcomeScreen
 {
+  use ResultTrait;
+
   public ?string $description;
 
   /** @var WelcomeScreenChannel[] */

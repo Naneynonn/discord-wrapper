@@ -7,6 +7,7 @@ namespace DiscordWrapper;
 use DiscordWrapper\Enums\RequestTypes;
 use DiscordWrapper\Http\{HttpClient, Request, Response};
 use DiscordWrapper\Mapping\Mapper;
+use DiscordWrapper\Parts\DiscordError;
 use DiscordWrapper\Rest\{Apps, Audit, Automod, Channel, Emoji, Entitlement, Guild, Invite, Lobby, Message, Poll, Sku, Soundboard, Stage, Sticker, Subscription, User, Voice, Webhook};
 use DiscordWrapper\Util\Cache;
 
@@ -137,9 +138,13 @@ final class DiscordWrapper
     }
 
     return $promise->then(
-      static fn(array $data): object|array => $allowEmpty && $data === []
-        ? []
-        : ($many ? Mapper::mapArray(data: $data, part: $part) : Mapper::map(data: $data, part: $part))
+      static fn(array|DiscordError $data): object|array => $data instanceof DiscordError || ($allowEmpty && $data === [])
+        ? $data
+        : (
+          $many
+          ? Mapper::mapArray(data: $data, part: $part)
+          : Mapper::map(data: $data, part: $part)
+        )
     );
   }
 

@@ -10,6 +10,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 class Channel
 {
+  use ResultTrait;
+
   public string $id;
   public ChannelType $type;
   public ?string $guild_id = null;

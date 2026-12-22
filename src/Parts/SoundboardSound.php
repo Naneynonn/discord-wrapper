@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class SoundboardSound
 {
+  use ResultTrait;
+
   public string $name;
   public string $sound_id;
   public float $volume;

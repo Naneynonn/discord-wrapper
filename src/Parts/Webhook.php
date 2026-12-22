@@ -8,6 +8,8 @@ use DiscordWrapper\Enums\WebhookType;
 
 final class Webhook
 {
+  use ResultTrait;
+
   public string $id;
   public WebhookType $type;
   public ?string $guild_id = null;

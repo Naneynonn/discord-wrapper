@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class GuildMessageSearch
 {
+  use ResultTrait;
+
   public ?bool $doing_deep_historical_index = null;
   public ?int $documents_indexed = null;
   public ?int $total_results = null;

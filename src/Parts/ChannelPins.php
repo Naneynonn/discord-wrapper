@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class ChannelPins
 {
+  use ResultTrait;
+
   public bool $has_more;
 
   /** @var MessagePin[] */

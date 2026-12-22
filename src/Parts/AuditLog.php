@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class AuditLog
 {
+  use ResultTrait;
+
   /** @var ApplicationCommand[] */
   #[ArrayMapping(ApplicationCommand::class)]
   public array $application_commands;

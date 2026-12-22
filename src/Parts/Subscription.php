@@ -9,6 +9,8 @@ use DiscordWrapper\Enums\SubscriptionStatus;
 
 final class Subscription
 {
+  use ResultTrait;
+
   public string $id;
   public string $user_id;
   /** @var list<string> */

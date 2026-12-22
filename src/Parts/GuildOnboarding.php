@@ -9,6 +9,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class GuildOnboarding
 {
+  use ResultTrait;
+
   public string $guild_id;
   public bool $enabled;
   public OnboardingMode $mode;

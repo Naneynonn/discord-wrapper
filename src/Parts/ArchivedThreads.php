@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class ArchivedThreads
 {
+  use ResultTrait;
+
   /** @var Thread[] */
   #[ArrayMapping(Thread::class)]
   public array $threads;

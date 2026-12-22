@@ -8,6 +8,8 @@ use DiscordWrapper\Enums\PrivacyLevel;
 
 final class StageInstance
 {
+  use ResultTrait;
+
   public string $id;
   public string $guild_id;
   public string $channel_id;

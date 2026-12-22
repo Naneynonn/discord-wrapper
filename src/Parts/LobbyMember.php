@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class LobbyMember
 {
+  use ResultTrait;
+
   public string $id;
 
   /** @var array<string, string>|null */

@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DiscordWrapper\Parts;
+
+use DiscordWrapper\Parts\ResultTrait;
+
+final readonly class DiscordError
+{
+  use ResultTrait;
+
+  public function __construct(
+    public int $status,
+    public int $code,
+    public string $message,
+    public array $errors = [],
+  ) {}
+}

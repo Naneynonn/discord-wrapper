@@ -10,6 +10,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class Message
 {
+  use ResultTrait;
+
   public string $id;
   public string $channel_id;
   public PartialUser $author;

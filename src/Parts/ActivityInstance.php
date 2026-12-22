@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class ActivityInstance
 {
+  use ResultTrait;
+
   public string $application_id;
   public string $instance_id;
   public string $launch_id;

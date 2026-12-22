@@ -11,6 +11,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class AuthorizationInfo
 {
+  use ResultTrait;
+
   public PartialApplication $application;
 
   /** @var list<Scope|string> */

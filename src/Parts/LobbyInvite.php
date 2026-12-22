@@ -6,5 +6,7 @@ namespace DiscordWrapper\Parts;
 
 final class LobbyInvite
 {
+  use ResultTrait;
+
   public string $code;
 }

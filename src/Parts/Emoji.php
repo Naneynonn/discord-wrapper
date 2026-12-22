@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class Emoji
 {
+  use ResultTrait;
+
   public ?string $id;
   public ?string $name;
   /** @var list<string>|null */

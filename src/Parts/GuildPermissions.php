@@ -6,5 +6,7 @@ namespace DiscordWrapper\Parts;
 
 final class GuildPermissions
 {
+  use ResultTrait;
+
   public string $permissions;
 }

@@ -8,6 +8,8 @@ use DiscordWrapper\Enums\{StickerType, StickerFormatType};
 
 final class Sticker
 {
+  use ResultTrait;
+
   public string $id;
   public ?string $pack_id = null;
   public string $name;

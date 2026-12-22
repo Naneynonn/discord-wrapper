@@ -6,5 +6,7 @@ namespace DiscordWrapper\Parts;
 
 final class ChannelPermissions
 {
+  use ResultTrait;
+
   public string $permissions;
 }

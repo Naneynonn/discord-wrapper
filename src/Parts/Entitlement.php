@@ -9,6 +9,8 @@ use DiscordWrapper\Enums\EntitlementType;
 
 final class Entitlement
 {
+  use ResultTrait;
+
   public string $id;
   public string $sku_id;
   public string $application_id;

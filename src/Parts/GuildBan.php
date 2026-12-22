@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class GuildBan
 {
+  use ResultTrait;
+
   public ?string $reason;
   public User $user;
 }

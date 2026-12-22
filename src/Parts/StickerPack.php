@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class StickerPack
 {
+  use ResultTrait;
+
   public string $id;
   /** @var Sticker[] */
   #[ArrayMapping(Sticker::class)]

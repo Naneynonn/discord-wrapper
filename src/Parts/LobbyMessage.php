@@ -8,6 +8,8 @@ use DiscordWrapper\Enums\MessageType;
 
 final class LobbyMessage
 {
+  use ResultTrait;
+
   public string $id;
   public MessageType $type;
   public string $content;

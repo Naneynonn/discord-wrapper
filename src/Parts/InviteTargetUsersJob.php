@@ -9,6 +9,8 @@ use DiscordWrapper\Enums\InviteTargetUsersJobStatus;
 
 final class InviteTargetUsersJob
 {
+  use ResultTrait;
+
   public InviteTargetUsersJobStatus $status;
   public int $total_users;
   public int $processed_users;

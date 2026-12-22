@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class GuildSoundboardSounds
 {
+  use ResultTrait;
+
   /** @var list<SoundboardSound> */
   #[ArrayMapping(SoundboardSound::class)]
   public array $items;

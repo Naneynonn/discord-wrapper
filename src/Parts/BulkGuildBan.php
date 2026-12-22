@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class BulkGuildBan
 {
+  use ResultTrait;
+
   /** @var string[] */
   public array $banned_users;
 

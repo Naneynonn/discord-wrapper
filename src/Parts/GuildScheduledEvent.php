@@ -9,6 +9,8 @@ use DiscordWrapper\Enums\{GuildScheduledEventPrivacyLevel, GuildScheduledEventSt
 
 final class GuildScheduledEvent
 {
+  use ResultTrait;
+
   public string $id;
   public string $guild_id;
   public ?string $channel_id;

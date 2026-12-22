@@ -9,6 +9,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class AutoModerationRule
 {
+  use ResultTrait;
+
   public string $id;
   public string $guild_id;
   public string $name;

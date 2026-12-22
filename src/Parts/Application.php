@@ -9,6 +9,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class Application
 {
+  use ResultTrait;
+
   public string $id;
   public string $name;
   public ?string $icon;

@@ -8,6 +8,8 @@ use Carbon\Carbon;
 
 final class GuildTemplate
 {
+  use ResultTrait;
+
   public string $code;
   public string $name;
   public ?string $description;

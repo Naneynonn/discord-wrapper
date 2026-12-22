@@ -6,5 +6,7 @@ namespace DiscordWrapper\Parts;
 
 final class PruneCount
 {
+  use ResultTrait;
+
   public ?int $pruned;
 }

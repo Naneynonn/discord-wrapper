@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class ApplicationRoleConnection
 {
+  use ResultTrait;
+
   public ?string $platform_name = null;
   public ?string $platform_username = null;
 

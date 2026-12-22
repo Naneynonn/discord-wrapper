@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class Lobby
 {
+  use ResultTrait;
+
   public string $id;
   public string $application_id;
 

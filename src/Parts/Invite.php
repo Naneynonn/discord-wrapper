@@ -10,6 +10,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class Invite
 {
+  use ResultTrait;
+
   public InviteType $type;
   public string $code;
   public ?PartialGuild $guild = null;

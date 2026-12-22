@@ -8,6 +8,8 @@ use DiscordWrapper\Enums\{UserFlag, UserPremiumType};
 
 final class User
 {
+  use ResultTrait;
+
   public string $id;
   public string $username;
   public string $discriminator;

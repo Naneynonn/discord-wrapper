@@ -8,6 +8,8 @@ use Carbon\Carbon;
 
 final class ThreadMember
 {
+  use ResultTrait;
+
   public ?string $id = null;
   public ?string $user_id = null;
   public Carbon $join_timestamp;

@@ -6,6 +6,8 @@ namespace DiscordWrapper\Parts;
 
 final class Role
 {
+  use ResultTrait;
+
   public string $id;
   public string $name;
   public int $color;

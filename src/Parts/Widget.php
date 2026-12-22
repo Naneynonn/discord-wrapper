@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class Widget
 {
+  use ResultTrait;
+
   public string $id;
   public string $name;
   public ?string $instant_invite;

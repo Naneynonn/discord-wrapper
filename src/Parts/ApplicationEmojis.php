@@ -8,6 +8,8 @@ use DiscordWrapper\Mapping\ArrayMapping;
 
 final class ApplicationEmojis
 {
+  use ResultTrait;
+
   /** @var list<Emoji> */
   #[ArrayMapping(Emoji::class)]
   public array $items;
