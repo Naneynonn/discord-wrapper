@@ -127,10 +127,26 @@ final class DiscordWrapper
   public function request(RequestTypes $method, string $endpoint, array $options = [], int $ttl = 0, ?string $part = null, bool $many = false, ?bool $raw = null, bool $allowEmpty = false): PromiseInterface
   {
     $options = Request::options(token: $this->token, options: $options);
-    $access_token = $options['headers']['authorization'] ?? null;
+
+    $bearer = $options['headers']['authorization'] ?? null;
+    $json = $options['json'] ?? null;
+
+    $body = match (true) {
+      is_array($json) => $json['access_token'] ?? null,
+      $json instanceof \stdClass => $json->access_token ?? null,
+      default => null
+    };
+
+    $inBody = $body instanceof Token;
+
+    if ($inBody && $bearer instanceof Token) {
+      throw new InvalidArgumentException('Token objects cannot be used in both headers and JSON');
+    }
+
+    $access_token = $inBody ? $body : $bearer;
 
     $promise = $access_token instanceof Token
-      ? $this->sendWithToken(method: $method, endpoint: $endpoint, options: $options, ttl: $ttl, token: $access_token)
+      ? $this->sendWithToken(method: $method, endpoint: $endpoint, options: $options, ttl: $ttl, token: $access_token, inBody: $inBody)
       : $this->send(method: $method, endpoint: $endpoint, options: $options, ttl: $ttl);
 
     if ($raw ?? $this->raw) {
@@ -171,10 +187,15 @@ final class DiscordWrapper
     );
   }
 
-  private function sendWithToken(RequestTypes $method, string $endpoint, array $options, int $ttl, Token $token): PromiseInterface
+  private function sendWithToken(RequestTypes $method, string $endpoint, array $options, int $ttl, Token $token, bool $inBody): PromiseInterface
   {
-    $send = function (Token $token) use ($method, $endpoint, $options, $ttl): PromiseInterface {
-      $options['headers']['authorization'] = 'Bearer ' . $token->access_token;
+    $send = function (Token $token) use ($method, $endpoint, $options, $ttl, $inBody): PromiseInterface {
+      if ($inBody) {
+        $options['json'] = (array) $options['json'];
+        $options['json']['access_token'] = $token->access_token;
+      } else {
+        $options['headers']['authorization'] = 'Bearer ' . $token->access_token;
+      }
 
       return $this->send(method: $method, endpoint: $endpoint, options: $options, ttl: $ttl);
     };
@@ -188,6 +209,10 @@ final class DiscordWrapper
 
     if ($token->isExpired()) {
       return $refresh();
+    }
+
+    if ($inBody) {
+      return $send($token);
     }
 
     $access_token = $token->access_token;
