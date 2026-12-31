@@ -19,15 +19,30 @@ final class Token
   public string $scope;
   public ?array $guild = null;
   public ?Webhook $webhook = null;
-  public readonly Carbon $issued_at;
 
-  public function __construct()
-  {
-    $this->issued_at = Carbon::now('UTC');
+  private Carbon $issuedAt;
+
+  public Carbon $issued_at {
+    get => $this->issuedAt->copy();
   }
 
   public Carbon $expires_at {
-    get => $this->issued_at->copy()->addSeconds($this->expires_in);
+    get => $this->issuedAt->copy()->addSeconds($this->expires_in);
+  }
+
+  public function __construct()
+  {
+    $this->issuedAt = Carbon::now('UTC');
+  }
+
+  public function applyRefresh(self $token): void
+  {
+    $this->access_token = $token->access_token;
+    $this->token_type = $token->token_type;
+    $this->expires_in = $token->expires_in;
+    $this->refresh_token = $token->refresh_token ?? $this->refresh_token;
+    $this->scope = $token->scope;
+    $this->issuedAt = $token->issued_at;
   }
 
   public function isExpired(int $leeway = 30): bool

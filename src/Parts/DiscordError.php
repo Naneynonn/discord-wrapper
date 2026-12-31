@@ -22,4 +22,19 @@ final readonly class DiscordError
   {
     return $this->raw;
   }
+
+  public function isUnauthorized(): bool
+  {
+    return $this->status === 401;
+  }
+
+  public function isForbidden(): bool
+  {
+    return $this->status === 403;
+  }
+
+  public function isRateLimited(): bool
+  {
+    return $this->status === 429;
+  }
 }

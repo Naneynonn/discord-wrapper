@@ -18,16 +18,38 @@ final readonly class OAuth
   private const string BASE_URL = 'https://discord.com';
   private const string AUTHORIZE = self::BASE_URL . '/oauth2/authorize';
 
-  public function __construct(private DiscordWrapper $api) {}
+  public function __construct(
+    private DiscordWrapper $api,
+    private ?string $client_id = null,
+    private ?string $client_secret = null
+  ) {}
 
-  public function urlOauth(string $client_id, string $redirect_uri, Scopes $scope, string $state, ?string $code_verifier = null, array $params = []): string
+  private function requireClientId(): string
+  {
+    if (empty($this->client_id)) {
+      throw new InvalidArgumentException('OAuth client_id is required');
+    }
+
+    return $this->client_id;
+  }
+
+  private function requireClientSecret(): string
+  {
+    if (empty($this->client_secret)) {
+      throw new InvalidArgumentException('OAuth client_secret is required');
+    }
+
+    return $this->client_secret;
+  }
+
+  public function urlOauth(string $redirect_uri, Scopes $scope, string $state, ?string $code_verifier = null, array $params = []): string
   {
     if ($state === '') {
       throw new InvalidArgumentException('OAuth state must not be empty');
     }
 
     $query = [
-      'client_id' => $client_id,
+      'client_id' => $this->requireClientId(),
       'redirect_uri' => $redirect_uri,
       'response_type' => 'code',
       'scope' => $scope->toString(),
@@ -42,10 +64,10 @@ final readonly class OAuth
     return self::AUTHORIZE . '?' . http_build_query($query + $params, encoding_type: PHP_QUERY_RFC3986);
   }
 
-  public function urlBot(string $client_id, Scopes $scope = new Scopes(Scope::BOT), array $params = []): string
+  public function urlBot(Scopes $scope = new Scopes(Scope::BOT), array $params = []): string
   {
     return self::AUTHORIZE . '?' . http_build_query([
-      'client_id' => $client_id,
+      'client_id' => $this->requireClientId(),
       'scope' => $scope->toString(),
     ] + $params, encoding_type: PHP_QUERY_RFC3986);
   }
@@ -74,15 +96,13 @@ final readonly class OAuth
     return sodium_bin2base64(hash('sha256', $code_verifier, true), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
   }
 
-  public function init(string $client_id, ?string $client_secret, string $redirect_uri, string $code, string $state, string $expected_state, ?string $code_verifier = null): PromiseInterface
+  public function init(string $redirect_uri, string $code, string $state, string $expected_state, ?string $code_verifier = null): PromiseInterface
   {
     if (!self::validateState(expected_state: $expected_state, state: $state)) {
       throw new InvalidArgumentException('Invalid OAuth state');
     }
 
     return $this->getToken(
-      client_id: $client_id,
-      client_secret: $client_secret,
       redirect_uri: $redirect_uri,
       code: $code,
       code_verifier: $code_verifier
@@ -98,13 +118,13 @@ final readonly class OAuth
     );
   }
 
-  public function getToken(string $client_id, ?string $client_secret, string $redirect_uri, string $code, ?string $code_verifier = null): PromiseInterface
+  public function getToken(string $redirect_uri, string $code, ?string $code_verifier = null): PromiseInterface
   {
     if ($code === '') {
       throw new InvalidArgumentException('OAuth code must not be empty');
     }
 
-    if ($client_secret === null && $code_verifier === null) {
+    if ($this->client_secret === null && $code_verifier === null) {
       throw new InvalidArgumentException('PKCE is required when using no client secret');
     }
 
@@ -119,29 +139,31 @@ final readonly class OAuth
       $params['code_verifier'] = $code_verifier;
     }
 
-    return $this->tokenRequest(client_id: $client_id, client_secret: $client_secret, params: $params);
+    return $this->tokenRequest(params: $params);
   }
 
-  public function refreshToken(string $client_id, ?string $client_secret, string $refresh_token): PromiseInterface
+  public function refreshToken(string $refresh_token): PromiseInterface
   {
-    return $this->tokenRequest(
-      client_id: $client_id,
-      client_secret: $client_secret,
-      params: ['grant_type' => 'refresh_token', 'refresh_token' => $refresh_token]
-    );
+    return $this->tokenRequest(params: [
+      'grant_type' => 'refresh_token',
+      'refresh_token' => $refresh_token
+    ]);
   }
 
-  public function getClientCredentialsToken(string $client_id, string $client_secret, Scopes $scope): PromiseInterface
+  public function getClientCredentialsToken(Scopes $scope): PromiseInterface
   {
-    return $this->tokenRequest(
-      client_id: $client_id,
-      client_secret: $client_secret,
-      params: ['grant_type' => 'client_credentials', 'scope' => $scope->toString()]
-    );
+    $this->requireClientSecret();
+
+    return $this->tokenRequest(params: [
+      'grant_type' => 'client_credentials',
+      'scope' => $scope->toString()
+    ]);
   }
 
-  public function revokeToken(string $client_id, string $client_secret, string $token, ?string $token_type_hint = null): PromiseInterface
+  public function revokeToken(string $token, ?string $token_type_hint = null): PromiseInterface
   {
+    $this->requireClientSecret();
+
     $params = ['token' => $token];
 
     if ($token_type_hint !== null) {
@@ -151,7 +173,7 @@ final readonly class OAuth
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: 'oauth2/token/revoke',
-      options: self::form(client_id: $client_id, client_secret: $client_secret, params: $params)
+      options: $this->form(params: $params)
     );
   }
 
@@ -240,30 +262,34 @@ final readonly class OAuth
     );
   }
 
-  private function tokenRequest(string $client_id, ?string $client_secret, array $params): PromiseInterface
+  private function tokenRequest(array $params): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
       endpoint: 'oauth2/token',
-      options: self::form(client_id: $client_id, client_secret: $client_secret, params: $params),
+      options: $this->form(params: $params),
       part: Token::class,
       raw: false
     );
   }
 
-  private static function form(string $client_id, ?string $client_secret, array $params): array
+  private function form(array $params): array
   {
-    if ($client_secret === '') {
+    $client_id = $this->requireClientId();
+
+    if ($this->client_secret === '') {
       throw new InvalidArgumentException('Client secret must not be empty');
     }
 
-    if ($client_secret === null) {
+    if ($this->client_secret === null) {
       $params['client_id'] = $client_id;
     }
 
     return [
       'form_params' => $params,
-      'auth' => $client_secret === null ? false : [$client_id, $client_secret]
+      'auth' => $this->client_secret === null
+        ? false
+        : [$client_id, $this->client_secret]
     ];
   }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace DiscordWrapper\Http;
 
+use DiscordWrapper\Parts\Token;
+
 use InvalidArgumentException;
 
 final class Request
@@ -28,12 +30,16 @@ final class Request
       : ['X-Audit-Log-Reason' => rawurlencode($reason)];
   }
 
-  public static function withBearer(?string $access_token): array
+  public static function withBearer(string|Token|null $access_token): array
   {
     if ($access_token === '') {
       throw new InvalidArgumentException('Access token must not be empty');
     }
 
-    return $access_token === null ? [] : ['Authorization' => 'Bearer ' . $access_token];
+    return match (true) {
+      $access_token === null => [],
+      $access_token instanceof Token => ['Authorization' => $access_token],
+      default => ['Authorization' => 'Bearer ' . $access_token]
+    };
   }
 }
