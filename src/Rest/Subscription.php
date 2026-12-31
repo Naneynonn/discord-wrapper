@@ -7,13 +7,13 @@ namespace DiscordWrapper\Rest;
 use DiscordWrapper\Builder\Subscription\ListSubscriptionsBuilder;
 use DiscordWrapper\Enums\RequestTypes;
 use DiscordWrapper\Http\Request;
-use DiscordWrapper\Parts\Subscription as PartsSubscription;
+use DiscordWrapper\Parts\{Subscription as PartsSubscription, Token};
 
 use GuzzleHttp\Promise\PromiseInterface;
 
 final readonly class Subscription extends AbstractRest
 {
-  public function listSkuSubscriptions(string $sku_id, ListSubscriptionsBuilder|array $params = [], int $ttl = 0, ?string $access_token = null): PromiseInterface
+  public function listSkuSubscriptions(string $sku_id, ListSubscriptionsBuilder|array $params = [], int $ttl = 0, string|Token|null $access_token = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,

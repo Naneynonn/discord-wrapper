@@ -177,7 +177,7 @@ final readonly class OAuth
     );
   }
 
-  public function getAuthorization(string $access_token): PromiseInterface
+  public function getAuthorization(Token|string $access_token): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
@@ -215,7 +215,7 @@ final readonly class OAuth
     );
   }
 
-  public function getUser(string $access_token, int $ttl = 0): PromiseInterface
+  public function getUser(Token|string $access_token, int $ttl = 0): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
@@ -227,7 +227,7 @@ final readonly class OAuth
     );
   }
 
-  public function getGuilds(string $access_token, array $params = [], int $ttl = 600): PromiseInterface
+  public function getGuilds(Token|string $access_token, array $params = [], int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
@@ -243,7 +243,7 @@ final readonly class OAuth
     );
   }
 
-  public function getGuild(string $guild_id, string $access_token, int $ttl = 600): PromiseInterface
+  public function getGuild(string $guild_id, Token|string $access_token, int $ttl = 600): PromiseInterface
   {
     return $this->getGuilds(access_token: $access_token, ttl: $ttl)
       ->then(
@@ -253,7 +253,7 @@ final readonly class OAuth
       );
   }
 
-  public function connectToGuild(string $guild_id, string $user_id, string $access_token): PromiseInterface
+  public function connectToGuild(string $guild_id, string $user_id, Token|string $access_token): PromiseInterface
   {
     return $this->api->guild->addGuildMember(
       guild_id: $guild_id,

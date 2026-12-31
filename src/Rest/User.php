@@ -7,13 +7,13 @@ namespace DiscordWrapper\Rest;
 use DiscordWrapper\Builder\User\{ModifyCurrentUserBuilder, GetCurrentUserGuildsBuilder, CreateGroupDMBuilder, ApplicationRoleConnectionBuilder};
 use DiscordWrapper\Enums\RequestTypes;
 use DiscordWrapper\Http\Request;
-use DiscordWrapper\Parts\{ApplicationRoleConnection, Channel, Connection, GuildMember, PartialGuild, User as PartsUser};
+use DiscordWrapper\Parts\{ApplicationRoleConnection, Channel, Connection, GuildMember, PartialGuild, Token, User as PartsUser};
 
 use GuzzleHttp\Promise\PromiseInterface;
 
 final readonly class User extends AbstractRest
 {
-  public function getCurrentUser(int $ttl = 600, ?string $access_token = null): PromiseInterface
+  public function getCurrentUser(int $ttl = 600, string|Token|null $access_token = null): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
@@ -46,7 +46,7 @@ final readonly class User extends AbstractRest
     );
   }
 
-  public function getCurrentUserGuilds(GetCurrentUserGuildsBuilder|array $params = [], int $ttl = 600, ?string $access_token = null): PromiseInterface
+  public function getCurrentUserGuilds(GetCurrentUserGuildsBuilder|array $params = [], int $ttl = 600, string|Token|null $access_token = null): PromiseInterface
   {
     $params = is_array($params) ? $params : $params->get();
 
@@ -63,7 +63,7 @@ final readonly class User extends AbstractRest
     );
   }
 
-  public function getCurrentUserGuildMember(string $guild_id, string $access_token, int $ttl = 600): PromiseInterface
+  public function getCurrentUserGuildMember(string $guild_id, Token|string $access_token, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
@@ -106,7 +106,7 @@ final readonly class User extends AbstractRest
     );
   }
 
-  public function getCurrentUserConnections(string $access_token, int $ttl = 600): PromiseInterface
+  public function getCurrentUserConnections(Token|string $access_token, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
@@ -118,7 +118,7 @@ final readonly class User extends AbstractRest
     );
   }
 
-  public function getCurrentUserApplicationRoleConnection(string $application_id, string $access_token, int $ttl = 600): PromiseInterface
+  public function getCurrentUserApplicationRoleConnection(string $application_id, Token|string $access_token, int $ttl = 600): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::GET,
@@ -129,7 +129,7 @@ final readonly class User extends AbstractRest
     );
   }
 
-  public function updateCurrentUserApplicationRoleConnection(string $application_id, string $access_token, ApplicationRoleConnectionBuilder|array $params): PromiseInterface
+  public function updateCurrentUserApplicationRoleConnection(string $application_id, Token|string $access_token, ApplicationRoleConnectionBuilder|array $params): PromiseInterface
   {
     $params = is_array($params) ? $params : $params->get();
 
@@ -144,7 +144,7 @@ final readonly class User extends AbstractRest
     );
   }
 
-  public function deleteCurrentUserApplicationRoleConnection(string $application_id, string $access_token): PromiseInterface
+  public function deleteCurrentUserApplicationRoleConnection(string $application_id, Token|string $access_token): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,

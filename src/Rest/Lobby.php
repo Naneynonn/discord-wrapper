@@ -7,7 +7,7 @@ namespace DiscordWrapper\Rest;
 use DiscordWrapper\Builder\Lobby\{LobbyBuilder, CreateOrJoinLobbyBuilder, LobbyMemberBuilder, BulkLobbyMembersBuilder, LobbyMessageBuilder, ModerationMetadataBuilder};
 use DiscordWrapper\Enums\RequestTypes;
 use DiscordWrapper\Http\Request;
-use DiscordWrapper\Parts\{Lobby as PartsLobby, LobbyMember, LobbyMessage, LobbyInvite};
+use DiscordWrapper\Parts\{Lobby as PartsLobby, LobbyMember, LobbyMessage, LobbyInvite, Token};
 
 use GuzzleHttp\Promise\PromiseInterface;
 
@@ -27,7 +27,7 @@ final readonly class Lobby extends AbstractRest
     );
   }
 
-  public function createOrJoinLobby(string $access_token, CreateOrJoinLobbyBuilder|array $params): PromiseInterface
+  public function createOrJoinLobby(Token|string $access_token, CreateOrJoinLobbyBuilder|array $params): PromiseInterface
   {
     $params = is_array($params) ? $params : $params->get();
 
@@ -105,7 +105,7 @@ final readonly class Lobby extends AbstractRest
     );
   }
 
-  public function leaveLobby(string $lobby_id, string $access_token): PromiseInterface
+  public function leaveLobby(string $lobby_id, Token|string $access_token): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::DELETE,
@@ -114,7 +114,7 @@ final readonly class Lobby extends AbstractRest
     );
   }
 
-  public function linkChannelToLobby(string $lobby_id, string $channel_id, string $access_token): PromiseInterface
+  public function linkChannelToLobby(string $lobby_id, string $channel_id, Token|string $access_token): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::PATCH,
@@ -127,7 +127,7 @@ final readonly class Lobby extends AbstractRest
     );
   }
 
-  public function unlinkChannelFromLobby(string $lobby_id, string $access_token): PromiseInterface
+  public function unlinkChannelFromLobby(string $lobby_id, Token|string $access_token): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::PATCH,
@@ -137,7 +137,7 @@ final readonly class Lobby extends AbstractRest
     );
   }
 
-  public function sendLobbyMessage(string $lobby_id, string $access_token, LobbyMessageBuilder|array $params): PromiseInterface
+  public function sendLobbyMessage(string $lobby_id, Token|string $access_token, LobbyMessageBuilder|array $params): PromiseInterface
   {
     $params = is_array($params) ? $params : $params->get();
 
@@ -152,7 +152,7 @@ final readonly class Lobby extends AbstractRest
     );
   }
 
-  public function getLobbyMessages(string $lobby_id, string $access_token, int|array $params = [], int $ttl = 0): PromiseInterface
+  public function getLobbyMessages(string $lobby_id, Token|string $access_token, int|array $params = [], int $ttl = 0): PromiseInterface
   {
     if (is_int($params)) {
       if ($params < 1 || $params > 200) {
@@ -186,7 +186,7 @@ final readonly class Lobby extends AbstractRest
     );
   }
 
-  public function createLobbyChannelInviteForSelf(string $lobby_id, string $access_token): PromiseInterface
+  public function createLobbyChannelInviteForSelf(string $lobby_id, Token|string $access_token): PromiseInterface
   {
     return $this->api->request(
       method: RequestTypes::POST,
